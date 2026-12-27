@@ -21,7 +21,7 @@ if not defined JAVA_EXE (
 )
 for %%J in ("%JAVA_EXE%") do set "JAVA_BIN=%%~dpJ"
 for %%J in ("%JAVA_BIN%..") do set "JAVA_HOME=%%~fJ"
-if not exist "%JAVA_HOME%\\bin\\java.exe" (
+if not exist "%JAVA_HOME%\bin\java.exe" (
   echo [ERROR] Detected Java path is invalid: %JAVA_EXE%
   pause
   exit /b 1
