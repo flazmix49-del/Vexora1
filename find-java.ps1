@@ -1,0 +1,39 @@
+$ErrorActionPreference = 'SilentlyContinue'
+$candidates = [System.Collections.Generic.List[string]]::new()
+function Add-JavaCandidate([string]$p) {
+    if ($p -and (Test-Path -LiteralPath $p -PathType Leaf)) {
+        $full = (Resolve-Path -LiteralPath $p).Path
+        if (-not $candidates.Contains($full)) { $candidates.Add($full) }
+    }
+}
+foreach ($root in @($env:JAVA_HOME, $env:JDK_HOME)) {
+    if ($root) { Add-JavaCandidate (Join-Path $root 'bin\java.exe'); Add-JavaCandidate (Join-Path $root 'java.exe') }
+}
+foreach ($entry in ($env:Path -split ';')) {
+    if ($entry) { Add-JavaCandidate (Join-Path $entry.Trim('"') 'java.exe') }
+}
+$registryRoots = @('HKLM:\SOFTWARE\JavaSoft\JDK','HKLM:\SOFTWARE\JavaSoft\Java Development Kit','HKLM:\SOFTWARE\Eclipse Adoptium','HKLM:\SOFTWARE\Microsoft\JDK','HKLM:\SOFTWARE\Amazon Corretto','HKLM:\SOFTWARE\Azul Systems\Zulu')
+foreach ($rk in $registryRoots) {
+    if (Test-Path $rk) {
+        $keys = @(Get-Item $rk) + @(Get-ChildItem $rk -Recurse)
+        foreach ($key in $keys) {
+            $v = Get-ItemProperty $key.PSPath
+            foreach ($home in @($v.JavaHome, $v.InstallationPath, $v.Path)) {
+                if ($home) { Add-JavaCandidate (Join-Path $home 'bin\java.exe') }
+            }
+        }
+    }
+}
+$pf86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+$roots = @((Join-Path $env:ProgramFiles 'Java'),(Join-Path $env:ProgramFiles 'Eclipse Adoptium'),(Join-Path $env:ProgramFiles 'Microsoft'),(Join-Path $env:ProgramFiles 'Amazon Corretto'),(Join-Path $env:ProgramFiles 'Zulu'),(Join-Path $pf86 'Java'),(Join-Path $env:LOCALAPPDATA 'Programs\Eclipse Adoptium'),(Join-Path $env:LOCALAPPDATA 'Programs\Microsoft'))
+foreach ($root in $roots) {
+    if ($root -and (Test-Path $root)) {
+        foreach ($dir in Get-ChildItem $root -Directory) { Add-JavaCandidate (Join-Path $dir.FullName 'bin\java.exe') }
+    }
+}
+foreach ($java in $candidates) {
+    $version = (& $java -version 2>&1 | Select-Object -First 1).ToString()
+    if ($version -match '"?(?:1\.)?21(?:[.+_-]|")') { Write-Output $java; exit 0 }
+}
+Write-Error 'Java 21 was not found. Set JAVA_HOME to your JDK 21 folder.'
+exit 1
