@@ -36,7 +36,7 @@ class VexoraClient : ClientModInitializer {
 
             val player = client.player
             if (player != null && VexoraModules.enabled["Auto Sprint"] == true) {
-                if (player.input.movementForward > 0.0f && !player.isSneaking) {
+                if (client.options.forwardKey.isPressed() && !player.isSneaking) {
                     player.isSprinting = true
                 }
             }
