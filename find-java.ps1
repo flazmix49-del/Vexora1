@@ -44,7 +44,6 @@ foreach ($java in $candidates) {
     if (Test-Java21 $java) { Write-Output $java; exit 0 }
 }
 
-Write-Host 'Select the folder where JDK 21 is installed...' -ForegroundColor Cyan
 try {
     Add-Type -AssemblyName System.Windows.Forms
     $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
