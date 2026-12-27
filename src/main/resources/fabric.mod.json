@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "vexora",
+  "version": "${version}",
+  "name": "VEXORA",
+  "description": "A polished client-side utility and visual mod.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.vexora.client.VexoraClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.2",
+    "fabric-language-kotlin": ">=1.13.6+kotlin.2.2.20",
+    "fabric-api": "*",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}
