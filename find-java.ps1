@@ -1,13 +1,22 @@
 $ErrorActionPreference = 'SilentlyContinue'
 $candidates = [System.Collections.Generic.List[string]]::new()
+
 function Add-JavaCandidate([string]$p) {
     if ($p -and (Test-Path -LiteralPath $p -PathType Leaf)) {
         $full = (Resolve-Path -LiteralPath $p).Path
         if (-not $candidates.Contains($full)) { $candidates.Add($full) }
     }
 }
+function Test-Java21([string]$java) {
+    if (-not $java) { return $false }
+    $line = (& $java -version 2>&1 | Select-Object -First 1).ToString()
+    return ($line -match '(?i)\bversion\s+"?(?:1\.)?21(?:[.\-+_"]|\b)')
+}
 foreach ($root in @($env:JAVA_HOME, $env:JDK_HOME)) {
-    if ($root) { Add-JavaCandidate (Join-Path $root 'bin\java.exe'); Add-JavaCandidate (Join-Path $root 'java.exe') }
+    if ($root) {
+        Add-JavaCandidate (Join-Path $root 'bin\java.exe')
+        Add-JavaCandidate (Join-Path $root 'java.exe')
+    }
 }
 foreach ($entry in ($env:Path -split ';')) {
     if ($entry) { Add-JavaCandidate (Join-Path $entry.Trim('"') 'java.exe') }
@@ -32,8 +41,28 @@ foreach ($root in $roots) {
     }
 }
 foreach ($java in $candidates) {
-    $version = (& $java -version 2>&1 | Select-Object -First 1).ToString()
-    if ($version -match '"?(?:1\.)?21(?:[.+_-]|")') { Write-Output $java; exit 0 }
+    if (Test-Java21 $java) { Write-Output $java; exit 0 }
 }
-Write-Error 'Java 21 was not found. Set JAVA_HOME to your JDK 21 folder.'
+
+Write-Host 'Select the folder where JDK 21 is installed...' -ForegroundColor Cyan
+try {
+    Add-Type -AssemblyName System.Windows.Forms
+    $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+    $dialog.Description = 'Choose your JDK 21 installation folder (the folder containing bin\java.exe)'
+    $dialog.ShowNewFolderButton = $false
+    if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+        $selected = $dialog.SelectedPath
+        Add-JavaCandidate (Join-Path $selected 'bin\java.exe')
+        Add-JavaCandidate (Join-Path $selected 'java.exe')
+        if (Test-Path $selected) {
+            Get-ChildItem -LiteralPath $selected -Filter java.exe -File -Recurse -ErrorAction SilentlyContinue |
+                ForEach-Object { Add-JavaCandidate $_.FullName }
+        }
+        foreach ($java in $candidates) {
+            if (Test-Java21 $java) { Write-Output $java; exit 0 }
+        }
+    }
+} catch {}
+
+Write-Error 'Java 21 was not selected or could not be verified.'
 exit 1
