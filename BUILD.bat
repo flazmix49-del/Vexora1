@@ -6,28 +6,36 @@ echo ==========================================
 echo              VEXORA BUILD
 echo ==========================================
 echo.
+echo [INFO] Enter the full path to Java 21 java.exe.
+echo Example: C:\Program Files\Java\jdk-21\bin\java.exe
+echo You can find it by searching Windows for java.exe.
+echo.
 set "JAVA_EXE="
-set "JAVA_FILE=%TEMP%\vexora_java_path.txt"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0find-java.ps1" > "%JAVA_FILE%" 2>nul
-if exist "%JAVA_FILE%" set /p JAVA_EXE=<"%JAVA_FILE%"
-del "%JAVA_FILE%" >nul 2>nul
+set /p "JAVA_EXE=Path to java.exe: "
 if not defined JAVA_EXE (
-  echo [ERROR] Could not locate Java 21.
-  echo If Java 21 is installed, set JAVA_HOME to its JDK installation folder.
-  echo Example: setx JAVA_HOME "C:\Program Files\Eclipse Adoptium\jdk-21..."
-  echo.
+  echo [ERROR] No Java path entered.
+  pause
+  exit /b 1
+)
+set "JAVA_EXE=%JAVA_EXE:"=%"
+if exist "%JAVA_EXE%\bin\java.exe" set "JAVA_EXE=%JAVA_EXE%\bin\java.exe"
+if not exist "%JAVA_EXE%" (
+  echo [ERROR] File not found: %JAVA_EXE%
   pause
   exit /b 1
 )
 for %%J in ("%JAVA_EXE%") do set "JAVA_BIN=%%~dpJ"
 for %%J in ("%JAVA_BIN%..") do set "JAVA_HOME=%%~fJ"
-if not exist "%JAVA_HOME%\bin\java.exe" (
-  echo [ERROR] Detected Java path is invalid: %JAVA_EXE%
+"%JAVA_EXE%" -version 2>&1 | findstr /R /C:"version \"21" /C:"openjdk 21" >nul
+if errorlevel 1 (
+  echo [ERROR] This is not Java 21, or the version could not be verified.
+  "%JAVA_EXE%" -version
   pause
   exit /b 1
 )
 set "PATH=%JAVA_BIN%;%PATH%"
-echo [OK] Java 21 found:
+echo.
+echo [OK] Java 21:
 "%JAVA_EXE%" -version
 echo.
 set "TOOLS_DIR=%~dp0.gradle-local"
