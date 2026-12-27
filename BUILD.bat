@@ -34,19 +34,19 @@ echo [OK] Java 21:
 "%JAVA_EXE%" -version
 echo.
 set "TOOLS_DIR=%~dp0.gradle-local"
-set "GRADLE_HOME=%TOOLS_DIR%\gradle-8.14.3"
+set "GRADLE_HOME=%TOOLS_DIR%\gradle-9.2.1"
 set "GRADLE_EXE=%GRADLE_HOME%\bin\gradle.bat"
-set "GRADLE_ZIP=%TOOLS_DIR%\gradle-8.14.3-bin.zip"
+set "GRADLE_ZIP=%TOOLS_DIR%\gradle-9.2.1-bin.zip"
 if not exist "%GRADLE_EXE%" (
-  echo [INFO] Downloading Gradle 8.14.3...
+  echo [INFO] Downloading Gradle 9.2.1...
   if not exist "%TOOLS_DIR%" mkdir "%TOOLS_DIR%"
   if exist "%GRADLE_ZIP%" del "%GRADLE_ZIP%" >nul 2>nul
   where curl.exe >nul 2>nul
   if not errorlevel 1 (
     echo [INFO] Trying official Gradle download mirror...
-    curl.exe -fL --retry 3 --retry-delay 2 --connect-timeout 20 "https://downloads.gradle.org/distributions/gradle-8.14.3-bin.zip" -o "%GRADLE_ZIP%"
+    curl.exe -fL --retry 3 --retry-delay 2 --connect-timeout 20 "https://downloads.gradle.org/distributions/gradle-9.2.1-bin.zip" -o "%GRADLE_ZIP%"
   ) else (
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://downloads.gradle.org/distributions/gradle-8.14.3-bin.zip' -OutFile '%GRADLE_ZIP%'"
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://downloads.gradle.org/distributions/gradle-9.2.1-bin.zip' -OutFile '%GRADLE_ZIP%'"
   )
   if errorlevel 1 (
     echo [ERROR] Could not download Gradle.
