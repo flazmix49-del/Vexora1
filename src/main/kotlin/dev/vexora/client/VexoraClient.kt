@@ -7,6 +7,14 @@ import net.minecraft.client.option.KeyBinding
 import net.minecraft.client.util.InputUtil
 import org.lwjgl.glfw.GLFW
 
+object VexoraModules {
+    val enabled = mutableMapOf(
+        "Auto Sprint" to false,
+        "Fullbright" to false
+    )
+    var previousGamma: Double? = null
+}
+
 class VexoraClient : ClientModInitializer {
     private lateinit var clickGuiKey: KeyBinding
 
@@ -22,10 +30,27 @@ class VexoraClient : ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             while (clickGuiKey.wasPressed()) {
-                if (client.currentScreen is VexoraClickGui) {
-                    client.setScreen(null)
-                } else {
-                    client.setScreen(VexoraClickGui())
+                if (client.currentScreen is VexoraClickGui) client.setScreen(null)
+                else client.setScreen(VexoraClickGui())
+            }
+
+            val player = client.player
+            if (player != null && VexoraModules.enabled["Auto Sprint"] == true) {
+                if (player.input.movementForward > 0.0f && !player.isSneaking) {
+                    player.isSprinting = true
+                }
+            }
+
+            val gammaOption = client.options.gamma
+            if (VexoraModules.enabled["Fullbright"] == true) {
+                if (VexoraModules.previousGamma == null) {
+                    VexoraModules.previousGamma = gammaOption.value
+                }
+                gammaOption.value = 16.0
+            } else {
+                VexoraModules.previousGamma?.let {
+                    gammaOption.value = it
+                    VexoraModules.previousGamma = null
                 }
             }
         }
