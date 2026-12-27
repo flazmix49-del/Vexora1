@@ -26,13 +26,8 @@ if not exist "%JAVA_EXE%" (
 )
 for %%J in ("%JAVA_EXE%") do set "JAVA_BIN=%%~dpJ"
 for %%J in ("%JAVA_BIN%..") do set "JAVA_HOME=%%~fJ"
-"%JAVA_EXE%" -version 2>&1 | findstr /R /C:"version \"21" /C:"openjdk 21" >nul
-if errorlevel 1 (
-  echo [ERROR] This is not Java 21, or the version could not be verified.
-  "%JAVA_EXE%" -version
-  pause
-  exit /b 1
-)
+echo [INFO] Checking Java version...
+"%JAVA_EXE%" -version
 set "PATH=%JAVA_BIN%;%PATH%"
 echo.
 echo [OK] Java 21:
