@@ -1,67 +1,51 @@
 @echo off
-setlocal
+setlocal EnableExtensions
 title VEXORA - Build
 cd /d "%~dp0"
-
 echo ==========================================
 echo              VEXORA BUILD
 echo ==========================================
 echo.
-
-where java >nul 2>nul
-if errorlevel 1 (
-  echo [ERROR] Java was not found in PATH.
-  echo Install or configure JDK 21, then run this file again.
+set "JAVA_EXE="
+set "JAVA_FILE=%TEMP%\vexora_java_path.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0find-java.ps1" > "%JAVA_FILE%" 2>nul
+if exist "%JAVA_FILE%" set /p JAVA_EXE=<"%JAVA_FILE%"
+del "%JAVA_FILE%" >nul 2>nul
+if not defined JAVA_EXE (
+  echo [ERROR] Could not locate Java 21.
+  echo If Java 21 is installed, set JAVA_HOME to its JDK installation folder.
+  echo Example: setx JAVA_HOME "C:\Program Files\Eclipse Adoptium\jdk-21..."
   echo.
   pause
   exit /b 1
 )
-
-for /f tokens^=2 delims^=.-" %%v in ('java -version 2^>^&1 ^| findstr /i "version"') do set JAVA_MAJOR=%%v
-if not "%JAVA_MAJOR%"=="21" (
-  echo [WARNING] This project targets Java 21. Detected Java version may differ.
-  java -version
-  echo.
-)
-
+for %%J in ("%JAVA_EXE%") do set "JAVA_HOME=%%~dpJ.."
+set "PATH=%JAVA_HOME%\bin;%PATH%"
+echo [OK] Java 21 found:
+"%JAVA_EXE%" -version
+echo.
 set "TOOLS_DIR=%~dp0.gradle-local"
 set "GRADLE_HOME=%TOOLS_DIR%\gradle-8.14.3"
 set "GRADLE_EXE=%GRADLE_HOME%\bin\gradle.bat"
 set "GRADLE_ZIP=%TOOLS_DIR%\gradle-8.14.3-bin.zip"
-
 if not exist "%GRADLE_EXE%" (
-  echo [INFO] Gradle is missing. Downloading Gradle 8.14.3...
+  echo [INFO] Downloading Gradle 8.14.3...
   if not exist "%TOOLS_DIR%" mkdir "%TOOLS_DIR%"
   powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://services.gradle.org/distributions/gradle-8.14.3-bin.zip' -OutFile '%GRADLE_ZIP%'"
-  if errorlevel 1 (
-    echo [ERROR] Could not download Gradle. Check your internet connection.
-    pause
-    exit /b 1
-  )
+  if errorlevel 1 (echo [ERROR] Gradle download failed.& pause& exit /b 1)
   echo [INFO] Extracting Gradle...
   powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '%GRADLE_ZIP%' -DestinationPath '%TOOLS_DIR%' -Force"
-  if errorlevel 1 (
-    echo [ERROR] Could not extract Gradle.
-    pause
-    exit /b 1
-  )
+  if errorlevel 1 (echo [ERROR] Gradle extraction failed.& pause& exit /b 1)
   del "%GRADLE_ZIP%" >nul 2>nul
 )
-
 echo.
 echo [INFO] Building VEXORA...
 call "%GRADLE_EXE%" --no-daemon clean build
-if errorlevel 1 (
-  echo.
-  echo [ERROR] Build failed. The error is shown above.
-  pause
-  exit /b 1
-)
-
+if errorlevel 1 (echo.& echo [ERROR] Build failed. See the error above.& pause& exit /b 1)
 echo.
 echo [SUCCESS] Build finished.
-echo JAR files:
+echo JAR output:
 dir /b "%~dp0build\libs\*.jar"
 echo.
-echo Output folder: %~dp0build\libs
+echo Folder: %~dp0build\libs
 pause
