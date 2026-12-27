@@ -1,5 +1,6 @@
 package dev.vexora.client
 
+import net.minecraft.client.gui.Click
 import net.minecraft.client.gui.DrawContext
 import net.minecraft.client.gui.screen.Screen
 import net.minecraft.text.Text
@@ -90,9 +91,10 @@ class VexoraClickGui : Screen(Text.literal("VEXORA")) {
         }
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
-        val x = mouseX.toInt()
-        val y = mouseY.toInt()
+    override fun mouseClicked(click: Click, doubled: Boolean): Boolean {
+        val x = click.x().toInt()
+        val y = click.y().toInt()
+        val button = click.button()
 
         if (y in (py + 52)..(py + 82)) {
             var tx = px + 18
@@ -127,7 +129,7 @@ class VexoraClickGui : Screen(Text.literal("VEXORA")) {
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(click, doubled)
     }
 
     override fun shouldPause(): Boolean = false
